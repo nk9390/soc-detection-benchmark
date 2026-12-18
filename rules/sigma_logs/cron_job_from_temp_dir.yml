@@ -1,0 +1,21 @@
+title: Cron Job Runs a File From a Temporary Directory
+status: experimental
+description: Cron started a command stored in a world-writable temporary directory.
+logsource:
+    product: linux
+    service: cron
+detection:
+    selection_run:
+        message|contains: ' CMD ('
+    selection_path:
+        message|contains:
+            - '/tmp/'
+            - '/var/tmp/'
+            - '/dev/shm/'
+    condition: selection_run and selection_path
+falsepositives:
+    - Installers or admin scripts that run from a temporary directory
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.003

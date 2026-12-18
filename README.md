@@ -1,6 +1,6 @@
 # SOC Detection Engineering Benchmark
 
-A containerized security monitoring lab built to evaluate detection rules against simulated attack behaviors mapped to MITRE ATT&CK. In its current state it measures whether log evidence of each attack reaches Elasticsearch; no detection rule is executed.
+A containerized security monitoring lab built to evaluate detection rules against simulated attack behaviors mapped to MITRE ATT&CK. In its current state the original harness measures whether log evidence of each attack reaches Elasticsearch, without executing a detection rule. Repeated trials that do execute Sigma rules were added later for two techniques; see [Repeated trials with Sigma rules](#repeated-trials-with-sigma-rules).
 
 ## Current Status
 
@@ -46,6 +46,23 @@ results = runner.run_single_technique('T1136.001')
 print(f'Success: {results[0].success}')
 "
 ```
+
+## Repeated trials with Sigma rules
+
+```bash
+bash run_repeat.sh        # 10 trials per technique, about 30 minutes
+```
+
+This runs two new log-based rules in `rules/sigma_logs/` against T1053.003 (cron) and T1136.001 (local account). It does not need auditd. The 10 auditd rules in `rules/sigma/` are still not executed.
+
+- Every trial has a unique marker, so a rule match counts only if that trial caused it. A `RELOAD (/etc/crontab)` line is not counted.
+- Cron trials start at a random second of the minute and are scored at 15 and 65 seconds from the same logs.
+- A harmless control action runs beside each attack. If its log line never arrives, the trial is NOT EVALUATED.
+- Start times come from the container, which shares its clock with Filebeat.
+- Rules are evaluated in Python by `benchmark/sigma_eval.py`, which supports a small subset of Sigma and rejects anything else. No alert is raised in Elasticsearch.
+- `other_alerts` counts rule matches not caused by the attack during the trials. It is not a false positive rate.
+
+Each run saves every trial to `results/repeat_*.json`. **No results from this lab have been recorded yet.**
 
 ## Architecture
 
@@ -118,7 +135,7 @@ soc-detection-benchmark/
 │   └── report.py          # Report generation
 ├── results/               # Evidence files
 ├── paper/                 # LaTeX drafts
-├── tests/                 # 123 automated tests
+├── tests/                 # 138 automated tests
 └── pyproject.toml
 ```
 
@@ -132,7 +149,7 @@ python -m pytest tests/ -v
 python -m pytest tests/test_detection.py -v
 ```
 
-**123 tests**, all run without network access: Elasticsearch responses are mocked, and the rest exercise pure harness logic. They check the harness code only. Passing tests do not show that log evidence appears in the live lab or that any detection works end to end.
+**138 tests**, all run without network access: Elasticsearch responses are mocked, and the rest exercise pure harness logic. They check the harness code only. Passing tests do not show that log evidence appears in the live lab or that any detection works end to end.
 
 They cover:
 - Timestamp handling and UTC conversion
@@ -144,7 +161,7 @@ They cover:
 ## Limitations
 
 - **No auditd:** The audit daemon did not run in the target container (see Key Findings), so 9 of 11 planned techniques were not evaluated
-- **Keyword matching:** Not a Sigma rule evaluation
+- **Keyword matching:** The original harness does not evaluate Sigma rules; only the repeated trials do
 - **No valid FP measurement:** No valid false positive rate measurement exists (see the note under Metrics)
 - **Single observations:** Each technique was observed in one run; runs were not repeated
 - **Manual cron setup:** Requires runtime configuration

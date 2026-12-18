@@ -1,0 +1,18 @@
+title: Local Account Created
+status: experimental
+description: useradd logged a new local account.
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        message|contains|all:
+            - 'useradd['
+            - 'new user: name='
+    condition: selection
+falsepositives:
+    - Normal user provisioning
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
