@@ -53,16 +53,23 @@ print(f'Success: {results[0].success}')
 bash run_repeat.sh        # 10 trials per technique, about 30 minutes
 ```
 
-This runs two new log-based rules in `rules/sigma_logs/` against T1053.003 (cron) and T1136.001 (local account). It does not need auditd. The 10 auditd rules in `rules/sigma/` are still not executed.
+This runs two new log-based rules in `rules/sigma_logs/` against 12 variants of two techniques: 7 ways to plant a cron job (T1053.003) and 5 ways to create an account (T1136.001). Some variants are designed to get past the rules. It does not need auditd. The 10 auditd rules in `rules/sigma/` are still not executed.
 
-- Every trial has a unique marker, so a rule match counts only if that trial caused it. A `RELOAD (/etc/crontab)` line is not counted.
-- Cron trials start at a random second of the minute and are scored at 15 and 65 seconds from the same logs.
-- A harmless control action runs beside each attack. If its log line never arrives, the trial is NOT EVALUATED.
+To test your own version of a rule against the same variants:
+
+```bash
+.venv/bin/python -m benchmark.repeat T1053.003 --rule path/to/your_rule.yml
+```
+
+- Every miss is explained as one of three things: nothing was logged, it was logged but the rule did not match, or the match came too late.
+- Every trial has a unique marker, so a rule match counts only if that attack caused it. A `RELOAD (/etc/crontab)` line is not counted.
+- Cron trials start at a random second of the minute and are scored at 15, 30, 45 and 65 seconds from the same logs.
+- A harmless control action runs in each trial. If its log line never arrives, the whole trial is NOT EVALUATED.
 - Start times come from the container, which shares its clock with Filebeat.
 - Rules are evaluated in Python by `benchmark/sigma_eval.py`, which supports a small subset of Sigma and rejects anything else. No alert is raised in Elasticsearch.
-- `other_alerts` counts rule matches not caused by the attack during the trials. It is not a false positive rate.
+- The report counts rule matches that no planted attack explains. It is not a false positive rate.
 
-Each run saves every trial to `results/repeat_*.json`. **No results from this lab have been recorded yet.**
+The variants are planted together in each trial, so they are not independent of each other. Each run saves every trial, and the exact rule used, to `results/repeat_*.json`. **No results from this lab have been recorded yet.**
 
 ## Architecture
 
@@ -135,7 +142,7 @@ soc-detection-benchmark/
 │   └── report.py          # Report generation
 ├── results/               # Evidence files
 ├── paper/                 # LaTeX drafts
-├── tests/                 # 138 automated tests
+├── tests/                 # 141 automated tests
 └── pyproject.toml
 ```
 
@@ -149,7 +156,7 @@ python -m pytest tests/ -v
 python -m pytest tests/test_detection.py -v
 ```
 
-**138 tests**, all run without network access: Elasticsearch responses are mocked, and the rest exercise pure harness logic. They check the harness code only. Passing tests do not show that log evidence appears in the live lab or that any detection works end to end.
+**141 tests**, all run without network access: Elasticsearch responses are mocked, and the rest exercise pure harness logic. They check the harness code only. Passing tests do not show that log evidence appears in the live lab or that any detection works end to end.
 
 They cover:
 - Timestamp handling and UTC conversion

@@ -1,11 +1,11 @@
-"""Repeat an attack and check whether a Sigma rule really catches it.
+"""Repeat many variants of an attack and check which ones a Sigma rule catches.
 
     python -m benchmark.repeat T1053.003 --trials 10
-    python -m benchmark.repeat T1136.001 --trials 10
+    python -m benchmark.repeat T1136.001 --trials 10 --rule path/to/your_rule.yml
 
-Every trial uses a unique marker, so a match counts only if the log line came
-from that trial. A harmless control action runs beside each attack: if its log
-line never arrives, logging was broken and the trial is NOT EVALUATED.
+Each trial plants every variant, each with its own marker, then scores them from
+the same logs. A match counts only if the log line carries that marker. If the
+harmless control action is not logged, the whole trial is NOT EVALUATED.
 """
 
 import argparse
@@ -16,63 +16,41 @@ import statistics
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from benchmark.sigma_eval import SigmaRule
+from benchmark.variants import SCENARIOS, Scenario
 
 SETTLE_SECONDS = 15  # Filebeat can wait 10s before rereading a quiet log file
 INDEX_SECONDS = 5  # then Elasticsearch needs a moment to make it searchable
 RULES = Path(__file__).resolve().parent.parent / "rules" / "sigma_logs"
-
-
-@dataclass(frozen=True)
-class Scenario:
-    name: str
-    rule: str
-    windows: tuple[int, ...]
-    log_types: tuple[str, ...]
-    attack: str  # {m} = marker of the attack, {c} = marker of the control
-    cleanup: str
-    random_start: int = 0  # cron works by the minute, so vary the start
-
-
-SCENARIOS = {
-    "T1053.003": Scenario(
-        name="Cron",
-        rule="cron_job_from_temp_dir.yml",
-        windows=(15, 65),
-        log_types=("cron", "syslog"),
-        attack=(
-            "printf '#!/bin/sh\\nexit 0\\n' > /tmp/{m}.sh && chmod +x /tmp/{m}.sh && "
-            "printf '* * * * * root /tmp/{m}.sh\\n* * * * * root /bin/true {c}\\n' >> /etc/crontab"
-        ),
-        cleanup="sed -i -e '/{m}/d' -e '/{c}/d' /etc/crontab; rm -f /tmp/{m}.sh",
-        random_start=60,
-    ),
-    "T1136.001": Scenario(
-        name="Local Account",
-        rule="local_account_created.yml",
-        windows=(15,),
-        log_types=("auth",),
-        attack="useradd -M -N -r -s /bin/bash {m} && logger -p auth.info control {c}",
-        cleanup="userdel {m}",
-    ),
-}
+NO_LOG = "no log line names this attack"
+NO_MATCH = "logged, but the rule did not match"
+TOO_LATE = "the rule matched after the longest window"
 
 
 @dataclass
-class Trial:
-    number: int
+class Attack:
+    """One planted variant."""
+
+    variant: str
+    marker: str
+    start: datetime | None
+    error: str = ""
+
+
+@dataclass
+class Result:
+    trial: int
+    variant: str
     marker: str
     start_utc: str
-    second_of_minute: float
     status: str  # EVALUATED or NOT EVALUATED
-    reason: str = ""
+    reason: str = ""  # why it was missed, or why it could not be evaluated
     latency_seconds: float | None = None
     caught: dict[str, bool] = field(default_factory=dict)
-    other_alerts: int = 0  # rule matches that did not come from this attack
     evidence: str = ""
 
 
@@ -85,66 +63,108 @@ def evaluate(
     scenario: Scenario,
     rule: SigmaRule,
     docs: list[dict[str, Any]] | None,
-    start: datetime,
-    marker: str,
+    attacks: list[Attack],
     control: str,
-) -> Trial:
-    """Turn the logs from one trial into a result. No network access."""
-    trial = Trial(
-        number=number,
-        marker=marker,
-        start_utc=start.isoformat(),
-        second_of_minute=round(start.second + start.microsecond / 1e6, 2),
-        status="NOT EVALUATED",
-    )
-    if docs is None:
-        trial.reason = "Elasticsearch query failed"
-        return trial
-    if not any(control in doc.get("message", "") for doc in docs):
-        trial.reason = "control log line never arrived, so logging was not working"
-        return trial
+) -> tuple[list[Result], int]:
+    """Score one trial from its logs. Also counts matches no attack explains."""
+    logging_ok = docs is not None and any(control in d.get("message", "") for d in docs)
+    results = []
+    for attack in attacks:
+        result = Result(
+            trial=number,
+            variant=attack.variant,
+            marker=attack.marker,
+            start_utc=attack.start.isoformat() if attack.start else "",
+            status="NOT EVALUATED",
+        )
+        results.append(result)
+        if attack.error or attack.start is None:
+            result.reason = f"attack command failed: {attack.error}"
+            continue
+        if docs is None:
+            result.reason = "Elasticsearch query failed"
+            continue
+        if not logging_ok:
+            result.reason = "control log line never arrived, so logging was not working"
+            continue
 
-    trial.status = "EVALUATED"
-    alerts = [doc for doc in docs if rule.matches(doc)]
-    mine = [doc for doc in alerts if marker in doc["message"]]
+        result.status = "EVALUATED"
+        logged = [d for d in docs if attack.marker in d.get("message", "")]
+        matched = [d for d in logged if rule.matches(d)]
+        if matched:
+            first = min(matched, key=lambda d: parse_time(d["@timestamp"]))
+            delay = parse_time(first["@timestamp"]) - attack.start
+            result.latency_seconds = round(delay.total_seconds(), 2)
+            result.evidence = first["message"]
+            if result.latency_seconds > max(scenario.windows):
+                result.reason = TOO_LATE
+        elif logged:
+            result.reason, result.evidence = NO_MATCH, logged[0]["message"]
+        else:
+            result.reason = NO_LOG
+        for window in scenario.windows:
+            result.caught[str(window)] = (
+                result.latency_seconds is not None and result.latency_seconds <= window
+            )
+
+    if not logging_ok:
+        return results, 0
+    markers = [a.marker for a in attacks]
     # syslog and cron.log can hold the same line, so count each line once
-    trial.other_alerts = len({d["message"] for d in alerts if marker not in d["message"]})
-    if mine:
-        first = min(mine, key=lambda doc: parse_time(doc["@timestamp"]))
-        trial.latency_seconds = round(
-            (parse_time(first["@timestamp"]) - start).total_seconds(), 2
-        )
-        trial.evidence = first["message"]
-    for window in scenario.windows:
-        trial.caught[str(window)] = (
-            trial.latency_seconds is not None and trial.latency_seconds <= window
-        )
-    return trial
-
-
-def summarise(technique: str, rule: SigmaRule, trials: list[Trial]) -> dict[str, Any]:
-    scenario = SCENARIOS[technique]
-    good = [t for t in trials if t.status == "EVALUATED"]
-    times = [t.latency_seconds for t in good if t.latency_seconds is not None]
-    return {
-        "technique": technique,
-        "rule": rule.title,
-        "trials_run": len(trials),
-        "trials_evaluated": len(good),
-        "caught_by_window": {
-            str(w): sum(t.caught[str(w)] for t in good) for w in scenario.windows
-        },
-        "latency_seconds": (
-            {
-                "median": round(statistics.median(times), 2),
-                "fastest": min(times),
-                "slowest": max(times),
-            }
-            if times
-            else None
-        ),
-        "other_alerts": sum(t.other_alerts for t in good),
+    unexplained = {
+        d["message"]
+        for d in docs
+        if rule.matches(d) and not any(m in d["message"] for m in markers)
     }
+    return results, len(unexplained)
+
+
+def summarise(scenario: Scenario, results: list[Result]) -> list[dict[str, Any]]:
+    rows = []
+    for variant in scenario.variants:
+        good = [r for r in results if r.variant == variant.name and r.status == "EVALUATED"]
+        times = [r.latency_seconds for r in good if r.latency_seconds is not None]
+        misses = [r.reason for r in good if r.reason]
+        rows.append(
+            {
+                "variant": variant.name,
+                "idea": variant.idea,
+                "evaluated": len(good),
+                "caught_by_window": {
+                    str(w): sum(r.caught[str(w)] for r in good) for w in scenario.windows
+                },
+                "median_latency": round(statistics.median(times), 2) if times else None,
+                "fastest": min(times, default=None),
+                "slowest": max(times, default=None),
+                "miss_reasons": {reason: misses.count(reason) for reason in sorted(set(misses))},
+            }
+        )
+    return rows
+
+
+def to_markdown(
+    technique: str, scenario: Scenario, rule: SigmaRule, trials: int,
+    rows: list[dict[str, Any]], unexplained: int,
+) -> str:
+    windows = [str(w) for w in scenario.windows]
+    lines = [
+        f"# {technique} ({scenario.name}): {trials} trials",
+        "",
+        f"Rule: {rule.title}",
+        "",
+        "| Variant | " + " | ".join(f"Caught by {w}s" for w in windows)
+        + " | Median (range) | Why missed |",
+        "|---" * (len(windows) + 3) + "|",
+    ]
+    for row in rows:
+        caught = [f"{row['caught_by_window'][w]}/{row['evaluated']}" for w in windows]
+        timing = "-"
+        if row["median_latency"] is not None:
+            timing = f"{row['median_latency']}s ({row['fastest']} to {row['slowest']})"
+        why = "; ".join(f"{k} ({v})" for k, v in row["miss_reasons"].items()) or "-"
+        lines.append(f"| {row['variant']} | {' | '.join(caught)} | {timing} | {why} |")
+    lines += ["", f"Rule matches not explained by any planted attack: {unexplained}", ""]
+    return "\n".join(lines)
 
 
 def start_time_from(output: str) -> datetime:
@@ -155,7 +175,7 @@ def start_time_from(output: str) -> datetime:
     match = re.search(r"^START=(\d+\.\d+)$", output, re.MULTILINE)
     if not match:
         raise ValueError("the container did not report a start time")
-    return datetime.fromtimestamp(float(match.group(1)), tz=UTC)
+    return datetime.fromtimestamp(float(match.group(1)), tz=timezone.utc)
 
 
 def prepare_lab(run) -> None:
@@ -172,37 +192,50 @@ def prepare_lab(run) -> None:
         raise SystemExit(f"cron or rsyslog did not start: {error}")
 
 
-def run_trial(number: int, scenario: Scenario, rule: SigmaRule, run, collector) -> Trial:
+def run_trial(
+    number: int, scenario: Scenario, rule: SigmaRule, run, collector
+) -> tuple[list[Result], int]:
     from benchmark.collector import CollectionWindow
 
-    marker, control = f"bm{uuid.uuid4().hex[:8]}", f"ok{uuid.uuid4().hex[:8]}"
-    names = {"m": marker, "c": control}
+    control = f"ok{uuid.uuid4().hex[:8]}"
+    attacks: list[Attack] = []
     if scenario.random_start:
         time.sleep(random.uniform(0, scenario.random_start))
     try:
-        ok, out, error = run("date +START=%s.%N; " + scenario.attack.format(**names))
-        start = start_time_from(out)
-        if not ok:
-            return Trial(
-                number, marker, start.isoformat(), start.second,
-                "NOT EVALUATED", f"attack command failed: {error.strip()}",
+        for variant in scenario.variants:
+            attack = Attack(variant.name, f"bm{uuid.uuid4().hex[:8]}", None)
+            attacks.append(attack)
+            ok, out, error = run(
+                "date +START=%s.%N; " + variant.attack.replace("{m}", attack.marker)
             )
-        longest = max(scenario.windows)
-        time.sleep(longest + SETTLE_SECONDS + INDEX_SECONDS)
+            if ok:
+                attack.start = start_time_from(out)
+            else:
+                attack.error = error.strip() or "no error text"
+        ok, out, error = run("date +START=%s.%N; " + scenario.control.replace("{m}", control))
+        if not ok:
+            raise RuntimeError(f"control action failed: {error.strip()}")
+        last = start_time_from(out)
+        first = min((a.start for a in attacks if a.start), default=last)
+        longest = max(scenario.windows) + SETTLE_SECONDS
+        time.sleep(longest + INDEX_SECONDS)
         # Look past the longest window: a late line is a miss, not broken logging
         docs = collector.collect_logs(
-            CollectionWindow(start, start + timedelta(seconds=longest + SETTLE_SECONDS)),
+            CollectionWindow(first, last + timedelta(seconds=longest)),
             log_types=list(scenario.log_types),
         )
-        return evaluate(number, scenario, rule, docs, start, marker, control)
+        return evaluate(number, scenario, rule, docs, attacks, control)
     finally:
-        run(scenario.cleanup.format(**names))
+        for attack, variant in zip(attacks, scenario.variants):
+            run(variant.cleanup.replace("{m}", attack.marker))
+        run(scenario.control_cleanup.replace("{m}", control))
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("technique", choices=sorted(SCENARIOS))
     parser.add_argument("--trials", type=int, default=10)
+    parser.add_argument("--rule", type=Path, help="test this rule instead of the default")
     parser.add_argument("--output", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
     if args.trials < 1:
@@ -212,29 +245,52 @@ def main(argv: list[str] | None = None) -> None:
     from benchmark.runner import AttackRunner
 
     scenario = SCENARIOS[args.technique]
-    rule = SigmaRule.load(RULES / scenario.rule)
+    rule_path = args.rule or RULES / scenario.rule
+    rule = SigmaRule.load(rule_path)
     run = AttackRunner().execute_command
     collector = AlertCollector()
     if not collector.wait_for_elasticsearch():
         raise SystemExit("Elasticsearch is not reachable. Start the lab with: make up")
     prepare_lab(run)
 
-    trials = []
+    results: list[Result] = []
+    unexplained = 0
     for number in range(1, args.trials + 1):
-        trial = run_trial(number, scenario, rule, run, collector)
-        trials.append(trial)
-        detail = trial.reason or f"latency {trial.latency_seconds}s, caught {trial.caught}"
-        print(f"[{number}/{args.trials}] {trial.status}: {detail}", flush=True)
+        trial, extra = run_trial(number, scenario, rule, run, collector)
+        results += trial
+        unexplained += extra
+        longest = str(max(scenario.windows))
+        caught = sum(r.caught.get(longest, False) for r in trial)
+        skipped = sum(r.status != "EVALUATED" for r in trial)
+        print(
+            f"[{number}/{args.trials}] caught {caught} of {len(trial)} variants "
+            f"within {longest}s, {skipped} not evaluated",
+            flush=True,
+        )
 
-    summary = summarise(args.technique, rule, trials)
+    rows = summarise(scenario, results)
+    report = to_markdown(args.technique, scenario, rule, args.trials, rows, unexplained)
     args.output.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     path = args.output / f"repeat_{args.technique.replace('.', '')}_{stamp}.json"
     path.write_text(
-        json.dumps({"summary": summary, "trials": [asdict(t) for t in trials]}, indent=2)
+        json.dumps(
+            {
+                "technique": args.technique,
+                "rule": rule.title,
+                "rule_file": str(rule_path.name),
+                "rule_text": rule_path.read_text(),
+                "trials": args.trials,
+                "unexplained_matches": unexplained,
+                "summary": rows,
+                "results": [asdict(r) for r in results],
+            },
+            indent=2,
+        )
     )
-    print(json.dumps(summary, indent=2))
-    print(f"Saved every trial to {path}")
+    path.with_suffix(".md").write_text(report)
+    print("\n" + report)
+    print(f"Saved to {path} and {path.with_suffix('.md')}")
 
 
 if __name__ == "__main__":

@@ -29,6 +29,6 @@ command -v caffeinate >/dev/null && AWAKE="caffeinate -i"
 $AWAKE .venv/bin/python -m benchmark.repeat T1136.001 --trials "$TRIALS"
 $AWAKE .venv/bin/python -m benchmark.repeat T1053.003 --trials "$TRIALS"
 
-echo "Done. Your results:"
-ls -1t results/repeat_*.json | head -2
+echo "Done. Open the .md files to read your results:"
+ls -1t results/repeat_*.md | head -2
 echo "To stop the lab: docker compose -f docker/docker-compose.yml stop"
