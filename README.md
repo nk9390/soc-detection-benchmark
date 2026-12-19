@@ -70,7 +70,7 @@ To test your own version of a rule against the same variants:
 - Rules are evaluated in Python by `benchmark/sigma_eval.py`, which supports a small subset of Sigma and rejects anything else. No alert is raised in Elasticsearch.
 - The report counts rule matches that no planted attack explains. It is not a false positive rate.
 
-The variants are planted together in each trial, so they are not independent of each other. Each run saves every trial, and the exact rule used, to `results/repeat_*.json`. **No results from this lab have been recorded yet.**
+The variants are planted together in each trial, so they are not independent of each other. Each run saves every trial, and the exact rule used, to `results/repeat_*.json`. The first completed runs are summarised in [this report](reports/SOC_Bench_Results_2026-12-19.pdf).
 
 ## Architecture
 
