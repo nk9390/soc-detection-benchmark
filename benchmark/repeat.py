@@ -125,6 +125,10 @@ def summarise(scenario: Scenario, results: list[Result]) -> list[dict[str, Any]]
         good = [r for r in results if r.variant == variant.name and r.status == "EVALUATED"]
         times = [r.latency_seconds for r in good if r.latency_seconds is not None]
         misses = [r.reason for r in good if r.reason]
+        skipped = [
+            r.reason for r in results
+            if r.variant == variant.name and r.status != "EVALUATED"
+        ]
         rows.append(
             {
                 "variant": variant.name,
@@ -137,6 +141,7 @@ def summarise(scenario: Scenario, results: list[Result]) -> list[dict[str, Any]]
                 "fastest": min(times, default=None),
                 "slowest": max(times, default=None),
                 "miss_reasons": {reason: misses.count(reason) for reason in sorted(set(misses))},
+                "not_evaluated_reasons": {r: skipped.count(r) for r in sorted(set(skipped))},
             }
         )
     return rows
@@ -161,7 +166,11 @@ def to_markdown(
         timing = "-"
         if row["median_latency"] is not None:
             timing = f"{row['median_latency']}s ({row['fastest']} to {row['slowest']})"
-        why = "; ".join(f"{k} ({v})" for k, v in row["miss_reasons"].items()) or "-"
+        notes = [f"{k} ({v})" for k, v in row["miss_reasons"].items()]
+        notes += [
+            f"NOT EVALUATED: {k} ({v})" for k, v in row["not_evaluated_reasons"].items()
+        ]
+        why = "; ".join(notes) or "-"
         lines.append(f"| {row['variant']} | {' | '.join(caught)} | {timing} | {why} |")
     lines += ["", f"Rule matches not explained by any planted attack: {unexplained}", ""]
     return "\n".join(lines)
@@ -178,18 +187,54 @@ def start_time_from(output: str) -> datetime:
     return datetime.fromtimestamp(float(match.group(1)), tz=timezone.utc)
 
 
+# pgrep also finds zombies. The container's first process never clears them, so a
+# stopped rsyslogd stays listed forever and looks as if it were still running.
+PREPARE = r"""
+alive() { ps -C "$1" -o stat= | grep -qv '^Z'; }
+conf=/etc/rsyslog.d/50-default.conf
+if grep -q '^#cron' "$conf"; then
+    sed -i 's/^#cron\.\*/cron.*/' "$conf"
+    pkill -x rsyslogd
+    for _ in $(seq 50); do alive rsyslogd || break; sleep 0.2; done
+fi
+alive rsyslogd || { rm -f /run/rsyslogd.pid; rsyslogd; }
+alive cron || { rm -f /run/crond.pid /var/run/crond.pid; cron; }
+sleep 1
+alive rsyslogd && alive cron
+"""
+
+
 def prepare_lab(run) -> None:
-    """Start cron and send its messages to cron.log."""
-    ok, _, error = run(
-        "pgrep -x cron >/dev/null || service cron start; "
-        "if grep -q '^#cron' /etc/rsyslog.d/50-default.conf; then "
-        "sed -i 's/^#cron\\.\\*/cron.*/' /etc/rsyslog.d/50-default.conf; "
-        "pkill -x rsyslogd; sleep 1; rm -f /run/rsyslogd.pid; fi; "
-        "pgrep -x rsyslogd >/dev/null || rsyslogd; "
-        "sleep 1; pgrep -x cron >/dev/null && pgrep -x rsyslogd >/dev/null"
-    )
+    """Send cron messages to cron.log and make sure both daemons are alive."""
+    ok, _, error = run(PREPARE)
     if not ok:
         raise SystemExit(f"cron or rsyslog did not start: {error}")
+
+
+def check_logging(scenario: Scenario, run, collector, timeout: int = 90) -> None:
+    """Stop before the first trial if logs are not reaching Elasticsearch."""
+    from benchmark.collector import CollectionWindow
+
+    marker = f"check{uuid.uuid4().hex[:8]}"
+    facility = "auth" if "auth" in scenario.log_types else "cron"
+    ok, out, error = run(f"date +START=%s.%N; logger -p {facility}.info {marker}")
+    if not ok:
+        raise SystemExit(f"could not write a test log line: {error.strip()}")
+    start = start_time_from(out)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        docs = collector.collect_logs(
+            CollectionWindow(start, start + timedelta(seconds=timeout + SETTLE_SECONDS)),
+            log_types=list(scenario.log_types),
+        )
+        if any(marker in d.get("message", "") for d in docs or []):
+            print("Logging check passed: a test line reached Elasticsearch.", flush=True)
+            return
+        time.sleep(3)
+    raise SystemExit(
+        f"Logging check failed: a test line did not arrive within {timeout}s. "
+        "No trials were run."
+    )
 
 
 def run_trial(
@@ -252,6 +297,7 @@ def main(argv: list[str] | None = None) -> None:
     if not collector.wait_for_elasticsearch():
         raise SystemExit("Elasticsearch is not reachable. Start the lab with: make up")
     prepare_lab(run)
+    check_logging(scenario, run, collector)
 
     results: list[Result] = []
     unexplained = 0

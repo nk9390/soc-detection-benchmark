@@ -10,6 +10,7 @@ from benchmark.repeat import (
     RULES,
     TOO_LATE,
     Attack,
+    check_logging,
     evaluate,
     run_trial,
     start_time_from,
@@ -114,6 +115,35 @@ def test_account_rule():
     rule = SigmaRule.load(RULES / SCENARIOS["T1136.001"].rule)
     assert rule.matches({"message": "h useradd[12]: new user: name=bma, UID=999"})
     assert not rule.matches({"message": "h userdel[12]: delete user 'bma'"})
+
+
+def test_report_says_why_trials_were_not_evaluated():
+    rows = summarise(CRON, [trial(None)[0]])
+    assert "NOT EVALUATED: Elasticsearch query failed (1)" in to_markdown(
+        "T1053.003", CRON, RULE, 1, rows, 0
+    )
+
+
+@pytest.mark.parametrize("arrives", [True, False])
+def test_logging_check_stops_the_run_when_logs_do_not_arrive(arrives, monkeypatch):
+    clock = iter(range(0, 1000, 30))
+    monkeypatch.setattr("benchmark.repeat.time.sleep", lambda _: None)
+    monkeypatch.setattr("benchmark.repeat.time.monotonic", lambda: next(clock))
+    sent = []
+
+    class Collector:
+        def collect_logs(self, window, log_types):
+            return [{"message": sent[0]}] if arrives else []
+
+    def run(command):
+        sent.append(command)
+        return True, "START=1.5\n", ""
+
+    if arrives:
+        check_logging(CRON, run, Collector())
+    else:
+        with pytest.raises(SystemExit, match="No trials were run"):
+            check_logging(CRON, run, Collector())
 
 
 def test_container_start_time():

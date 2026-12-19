@@ -65,6 +65,7 @@ To test your own version of a rule against the same variants:
 - Every trial has a unique marker, so a rule match counts only if that attack caused it. A `RELOAD (/etc/crontab)` line is not counted.
 - Cron trials start at a random second of the minute and are scored at 15, 30, 45 and 65 seconds from the same logs.
 - A harmless control action runs in each trial. If its log line never arrives, the whole trial is NOT EVALUATED.
+- Before the first trial, a test line must reach Elasticsearch, or the run stops.
 - Start times come from the container, which shares its clock with Filebeat.
 - Rules are evaluated in Python by `benchmark/sigma_eval.py`, which supports a small subset of Sigma and rejects anything else. No alert is raised in Elasticsearch.
 - The report counts rule matches that no planted attack explains. It is not a false positive rate.
@@ -142,7 +143,7 @@ soc-detection-benchmark/
 │   └── report.py          # Report generation
 ├── results/               # Evidence files
 ├── paper/                 # LaTeX drafts
-├── tests/                 # 141 automated tests
+├── tests/                 # 144 automated tests
 └── pyproject.toml
 ```
 
@@ -156,7 +157,7 @@ python -m pytest tests/ -v
 python -m pytest tests/test_detection.py -v
 ```
 
-**141 tests**, all run without network access: Elasticsearch responses are mocked, and the rest exercise pure harness logic. They check the harness code only. Passing tests do not show that log evidence appears in the live lab or that any detection works end to end.
+**144 tests**, all run without network access: Elasticsearch responses are mocked, and the rest exercise pure harness logic. They check the harness code only. Passing tests do not show that log evidence appears in the live lab or that any detection works end to end.
 
 They cover:
 - Timestamp handling and UTC conversion

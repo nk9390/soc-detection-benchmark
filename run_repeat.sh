@@ -19,7 +19,7 @@ done
 docker compose -f docker/docker-compose.yml up -d --build
 echo "Waiting for the target container..."
 for _ in $(seq 60); do
-  docker exec soc-target pgrep -x rsyslogd >/dev/null 2>&1 && break
+  docker exec soc-target test -S /dev/log && break
   sleep 2
 done
 sleep 20  # let Filebeat find the log files
