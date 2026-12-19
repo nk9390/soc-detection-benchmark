@@ -1,0 +1,24 @@
+title: Cron Job Runs From a Temporary Directory or Decodes a Hidden Command
+status: experimental
+description: Cron ran a file from a temporary directory, or decoded a base64 command.
+logsource:
+    product: linux
+    service: cron
+detection:
+    selection_run:
+        message|contains: ' CMD ('
+    selection_path:
+        message|contains:
+            - '/tmp/'
+            - '/var/tmp/'
+            - '/dev/shm/'
+    selection_encoded:
+        message|contains:
+            - 'base64 -d'
+    condition: selection_run and (selection_path or selection_encoded)
+falsepositives:
+    - Installers or admin scripts that use a temporary directory or base64
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.003

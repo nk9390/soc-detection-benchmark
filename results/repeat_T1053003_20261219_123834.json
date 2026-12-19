@@ -1,0 +1,408 @@
+{
+  "technique": "T1053.003",
+  "rule": "Cron Job Runs From a Temporary Directory or Decodes a Hidden Command",
+  "rule_file": "my_cron_rule.yml",
+  "rule_text": "title: Cron Job Runs From a Temporary Directory or Decodes a Hidden Command\nstatus: experimental\ndescription: Cron ran a file from a temporary directory, or decoded a base64 command.\nlogsource:\n    product: linux\n    service: cron\ndetection:\n    selection_run:\n        message|contains: ' CMD ('\n    selection_path:\n        message|contains:\n            - '/tmp/'\n            - '/var/tmp/'\n            - '/dev/shm/'\n    selection_encoded:\n        message|contains:\n            - 'base64 -d'\n    condition: selection_run and (selection_path or selection_encoded)\nfalsepositives:\n    - Installers or admin scripts that use a temporary directory or base64\nlevel: high\ntags:\n    - attack.persistence\n    - attack.t1053.003\n",
+  "trials": 3,
+  "unexplained_matches": 0,
+  "summary": [
+    {
+      "variant": "crontab_tmp",
+      "idea": "Baseline: system crontab, file in /tmp",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 1
+      },
+      "median_latency": 56.68,
+      "fastest": 56.68,
+      "slowest": 56.68,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    },
+    {
+      "variant": "crontab_shm",
+      "idea": "File kept in memory, in /dev/shm",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 1
+      },
+      "median_latency": 56.66,
+      "fastest": 56.66,
+      "slowest": 56.66,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    },
+    {
+      "variant": "cron_d_tmp",
+      "idea": "Job placed in /etc/cron.d instead of the crontab",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 1
+      },
+      "median_latency": 56.64,
+      "fastest": 56.64,
+      "slowest": 56.64,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    },
+    {
+      "variant": "user_crontab_tmp",
+      "idea": "Job placed in a user's own crontab",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 1
+      },
+      "median_latency": 56.62,
+      "fastest": 56.62,
+      "slowest": 56.62,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    },
+    {
+      "variant": "trusted_path",
+      "idea": "File hidden among normal programs",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "logged, but the rule did not match": 1
+      },
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    },
+    {
+      "variant": "inline_base64",
+      "idea": "No file at all: an encoded command inside the job",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 1
+      },
+      "median_latency": 56.57,
+      "fastest": 56.57,
+      "slowest": 56.57,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    },
+    {
+      "variant": "dormant",
+      "idea": "Job that runs once a year, so it stays quiet during the trial",
+      "evaluated": 1,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "no log line names this attack": 1
+      },
+      "not_evaluated_reasons": {
+        "control log line never arrived, so logging was not working": 2
+      }
+    }
+  ],
+  "results": [
+    {
+      "trial": 1,
+      "variant": "crontab_tmp",
+      "marker": "bm59085ea6",
+      "start_utc": "2026-12-19T05:25:13.126308+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.68,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 05:26:01 0a15e41b6d2f CRON[4875]: (root) CMD (/tmp/bm59085ea6.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "crontab_shm",
+      "marker": "bme6db9dc5",
+      "start_utc": "2026-12-19T05:25:13.152864+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.66,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 05:26:01 0a15e41b6d2f CRON[4873]: (root) CMD (/dev/shm/bme6db9dc5.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "cron_d_tmp",
+      "marker": "bm5b5fa72c",
+      "start_utc": "2026-12-19T05:25:13.172882+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.64,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 05:26:01 0a15e41b6d2f CRON[4874]: (root) CMD (/tmp/bm5b5fa72c.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "user_crontab_tmp",
+      "marker": "bmf63e78f7",
+      "start_utc": "2026-12-19T05:25:13.192668+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.62,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 05:26:01 0a15e41b6d2f CRON[4876]: (root) CMD (/tmp/bmf63e78f7.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "trusted_path",
+      "marker": "bm359bf2c5",
+      "start_utc": "2026-12-19T05:25:13.214580+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 05:26:01 0a15e41b6d2f CRON[4879]: (root) CMD (/usr/local/bin/bm359bf2c5)"
+    },
+    {
+      "trial": 1,
+      "variant": "inline_base64",
+      "marker": "bm12db5d57",
+      "start_utc": "2026-12-19T05:25:13.235604+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.57,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 05:26:01 0a15e41b6d2f CRON[4877]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bm12db5d57)"
+    },
+    {
+      "trial": 1,
+      "variant": "dormant",
+      "marker": "bm46f64431",
+      "start_utc": "2026-12-19T05:25:13.255937+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "crontab_tmp",
+      "marker": "bm8e6f0554",
+      "start_utc": "2026-12-19T05:27:02.422210+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "crontab_shm",
+      "marker": "bm26a2d4a3",
+      "start_utc": "2026-12-19T05:27:02.446549+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "cron_d_tmp",
+      "marker": "bm1cb1185b",
+      "start_utc": "2026-12-19T05:27:02.467983+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "user_crontab_tmp",
+      "marker": "bm430d3283",
+      "start_utc": "2026-12-19T05:27:02.488549+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "trusted_path",
+      "marker": "bm55a39f3c",
+      "start_utc": "2026-12-19T05:27:02.511459+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "inline_base64",
+      "marker": "bmddfddc47",
+      "start_utc": "2026-12-19T05:27:02.532503+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "dormant",
+      "marker": "bm8df37afe",
+      "start_utc": "2026-12-19T05:27:02.553832+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "crontab_tmp",
+      "marker": "bm6786c6ab",
+      "start_utc": "2026-12-19T06:31:57.830025+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "crontab_shm",
+      "marker": "bm74f960cd",
+      "start_utc": "2026-12-19T06:31:57.856950+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "cron_d_tmp",
+      "marker": "bmdf773639",
+      "start_utc": "2026-12-19T06:31:57.878259+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "user_crontab_tmp",
+      "marker": "bm8e0d5432",
+      "start_utc": "2026-12-19T06:31:57.897973+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "trusted_path",
+      "marker": "bm69350972",
+      "start_utc": "2026-12-19T06:31:57.919290+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "inline_base64",
+      "marker": "bm8afb5595",
+      "start_utc": "2026-12-19T06:31:57.940582+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "dormant",
+      "marker": "bmaf6b77d2",
+      "start_utc": "2026-12-19T06:31:57.959682+00:00",
+      "status": "NOT EVALUATED",
+      "reason": "control log line never arrived, so logging was not working",
+      "latency_seconds": null,
+      "caught": {},
+      "evidence": ""
+    }
+  ]
+}

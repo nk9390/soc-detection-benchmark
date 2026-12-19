@@ -1,0 +1,786 @@
+{
+  "technique": "T1136.001",
+  "rule": "Local Account Created",
+  "rule_file": "local_account_created.yml",
+  "rule_text": "title: Local Account Created\nstatus: experimental\ndescription: useradd logged a new local account.\nlogsource:\n    product: linux\n    service: auth\ndetection:\n    selection:\n        message|contains|all:\n            - 'useradd['\n            - 'new user: name='\n    condition: selection\nfalsepositives:\n    - Normal user provisioning\nlevel: medium\ntags:\n    - attack.persistence\n    - attack.t1136.001\n",
+  "trials": 10,
+  "unexplained_matches": 0,
+  "summary": [
+    {
+      "variant": "useradd_system",
+      "idea": "Baseline: useradd, system account",
+      "evaluated": 10,
+      "caught_by_window": {
+        "5": 6,
+        "15": 10
+      },
+      "median_latency": 0.85,
+      "fastest": 0.12,
+      "slowest": 9.73,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "useradd_normal",
+      "idea": "useradd, ordinary-looking account",
+      "evaluated": 10,
+      "caught_by_window": {
+        "5": 6,
+        "15": 10
+      },
+      "median_latency": 0.82,
+      "fastest": 0.07,
+      "slowest": 9.7,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "useradd_uid0",
+      "idea": "useradd, account with root's user ID",
+      "evaluated": 10,
+      "caught_by_window": {
+        "5": 6,
+        "15": 10
+      },
+      "median_latency": 0.79,
+      "fastest": 0.02,
+      "slowest": 9.66,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "newusers_batch",
+      "idea": "Account created by the batch tool instead of useradd",
+      "evaluated": 10,
+      "caught_by_window": {
+        "5": 0,
+        "15": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "logged, but the rule did not match": 10
+      },
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "passwd_edit",
+      "idea": "Account written straight into /etc/passwd, no tool used",
+      "evaluated": 10,
+      "caught_by_window": {
+        "5": 0,
+        "15": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "no log line names this attack": 10
+      },
+      "not_evaluated_reasons": {}
+    }
+  ],
+  "results": [
+    {
+      "trial": 1,
+      "variant": "useradd_system",
+      "marker": "bm8d8db533",
+      "start_utc": "2026-12-19T03:56:44.032123+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.12,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:56:44 0a15e41b6d2f useradd[1983]: new user: name=bm8d8db533, UID=999, GID=100, home=/home/bm8d8db533, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 1,
+      "variant": "useradd_normal",
+      "marker": "bm50d059c6",
+      "start_utc": "2026-12-19T03:56:44.078569+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.07,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:56:44 0a15e41b6d2f useradd[1996]: new user: name=bm50d059c6, UID=1001, GID=100, home=/home/bm50d059c6, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 1,
+      "variant": "useradd_uid0",
+      "marker": "bm9faf9e5b",
+      "start_utc": "2026-12-19T03:56:44.128422+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.02,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:56:44 0a15e41b6d2f useradd[2009]: new user: name=bm9faf9e5b, UID=0, GID=100, home=/home/bm9faf9e5b, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 1,
+      "variant": "newusers_batch",
+      "marker": "bm030ea648",
+      "start_utc": "2026-12-19T03:56:44.173025+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 03:56:44 0a15e41b6d2f newusers[2030]: pam_unix(newusers:chauthtok): password changed for bm030ea648"
+    },
+    {
+      "trial": 1,
+      "variant": "passwd_edit",
+      "marker": "bm39cbcea4",
+      "start_utc": "2026-12-19T03:56:44.235793+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "useradd_system",
+      "marker": "bm32743a34",
+      "start_utc": "2026-12-19T03:57:19.462768+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.71,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:57:19 0a15e41b6d2f useradd[2109]: new user: name=bm32743a34, UID=999, GID=100, home=/home/bm32743a34, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 2,
+      "variant": "useradd_normal",
+      "marker": "bm8d195cdd",
+      "start_utc": "2026-12-19T03:57:19.494099+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.68,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:57:19 0a15e41b6d2f useradd[2122]: new user: name=bm8d195cdd, UID=1001, GID=100, home=/home/bm8d195cdd, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 2,
+      "variant": "useradd_uid0",
+      "marker": "bme5737503",
+      "start_utc": "2026-12-19T03:57:19.524395+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.65,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:57:19 0a15e41b6d2f useradd[2135]: new user: name=bme5737503, UID=0, GID=100, home=/home/bme5737503, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 2,
+      "variant": "newusers_batch",
+      "marker": "bm134997fd",
+      "start_utc": "2026-12-19T03:57:19.553339+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 03:57:19 0a15e41b6d2f newusers[2156]: pam_unix(newusers:chauthtok): password changed for bm134997fd"
+    },
+    {
+      "trial": 2,
+      "variant": "passwd_edit",
+      "marker": "bm929fb403",
+      "start_utc": "2026-12-19T03:57:19.609116+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "useradd_system",
+      "marker": "bm586809cd",
+      "start_utc": "2026-12-19T03:57:54.829615+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.37,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:57:54 0a15e41b6d2f useradd[2235]: new user: name=bm586809cd, UID=999, GID=100, home=/home/bm586809cd, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 3,
+      "variant": "useradd_normal",
+      "marker": "bm0b45fb73",
+      "start_utc": "2026-12-19T03:57:54.857131+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.34,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:57:54 0a15e41b6d2f useradd[2248]: new user: name=bm0b45fb73, UID=1001, GID=100, home=/home/bm0b45fb73, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 3,
+      "variant": "useradd_uid0",
+      "marker": "bmc4542d8b",
+      "start_utc": "2026-12-19T03:57:54.887004+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.31,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:57:54 0a15e41b6d2f useradd[2261]: new user: name=bmc4542d8b, UID=0, GID=100, home=/home/bmc4542d8b, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 3,
+      "variant": "newusers_batch",
+      "marker": "bm004a67be",
+      "start_utc": "2026-12-19T03:57:54.919116+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 03:57:54 0a15e41b6d2f newusers[2282]: pam_unix(newusers:chauthtok): password changed for bm004a67be"
+    },
+    {
+      "trial": 3,
+      "variant": "passwd_edit",
+      "marker": "bm1ad74cba",
+      "start_utc": "2026-12-19T03:57:54.996292+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 4,
+      "variant": "useradd_system",
+      "marker": "bmf7118188",
+      "start_utc": "2026-12-19T03:58:30.222958+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.99,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:58:30 0a15e41b6d2f useradd[2361]: new user: name=bmf7118188, UID=999, GID=100, home=/home/bmf7118188, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 4,
+      "variant": "useradd_normal",
+      "marker": "bm636a30c9",
+      "start_utc": "2026-12-19T03:58:30.256317+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.96,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:58:30 0a15e41b6d2f useradd[2374]: new user: name=bm636a30c9, UID=1001, GID=100, home=/home/bm636a30c9, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 4,
+      "variant": "useradd_uid0",
+      "marker": "bm76f4f348",
+      "start_utc": "2026-12-19T03:58:30.293091+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.92,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:58:30 0a15e41b6d2f useradd[2387]: new user: name=bm76f4f348, UID=0, GID=100, home=/home/bm76f4f348, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 4,
+      "variant": "newusers_batch",
+      "marker": "bm65267955",
+      "start_utc": "2026-12-19T03:58:30.323611+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 03:58:30 0a15e41b6d2f newusers[2407]: pam_unix(newusers:chauthtok): password changed for bm65267955"
+    },
+    {
+      "trial": 4,
+      "variant": "passwd_edit",
+      "marker": "bm1d653afc",
+      "start_utc": "2026-12-19T03:58:30.378707+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 5,
+      "variant": "useradd_system",
+      "marker": "bm228c68fa",
+      "start_utc": "2026-12-19T03:59:05.630744+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.61,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:59:05 0a15e41b6d2f useradd[2487]: new user: name=bm228c68fa, UID=999, GID=100, home=/home/bm228c68fa, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 5,
+      "variant": "useradd_normal",
+      "marker": "bm9265c27a",
+      "start_utc": "2026-12-19T03:59:05.664303+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.57,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:59:05 0a15e41b6d2f useradd[2500]: new user: name=bm9265c27a, UID=1001, GID=100, home=/home/bm9265c27a, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 5,
+      "variant": "useradd_uid0",
+      "marker": "bm1dc9317c",
+      "start_utc": "2026-12-19T03:59:05.701360+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.53,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:59:05 0a15e41b6d2f useradd[2513]: new user: name=bm1dc9317c, UID=0, GID=100, home=/home/bm1dc9317c, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 5,
+      "variant": "newusers_batch",
+      "marker": "bm0f4946ec",
+      "start_utc": "2026-12-19T03:59:05.735737+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 03:59:05 0a15e41b6d2f newusers[2534]: pam_unix(newusers:chauthtok): password changed for bm0f4946ec"
+    },
+    {
+      "trial": 5,
+      "variant": "passwd_edit",
+      "marker": "bm0ff528ba",
+      "start_utc": "2026-12-19T03:59:05.795257+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 6,
+      "variant": "useradd_system",
+      "marker": "bm57de7577",
+      "start_utc": "2026-12-19T03:59:41.055709+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.2,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:59:41 0a15e41b6d2f useradd[2613]: new user: name=bm57de7577, UID=999, GID=100, home=/home/bm57de7577, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 6,
+      "variant": "useradd_normal",
+      "marker": "bmff2a39a4",
+      "start_utc": "2026-12-19T03:59:41.087145+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.17,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:59:41 0a15e41b6d2f useradd[2626]: new user: name=bmff2a39a4, UID=1001, GID=100, home=/home/bmff2a39a4, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 6,
+      "variant": "useradd_uid0",
+      "marker": "bme53a5dfe",
+      "start_utc": "2026-12-19T03:59:41.120598+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 0.13,
+      "caught": {
+        "5": true,
+        "15": true
+      },
+      "evidence": "Dec 19 03:59:41 0a15e41b6d2f useradd[2639]: new user: name=bme53a5dfe, UID=0, GID=100, home=/home/bme53a5dfe, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 6,
+      "variant": "newusers_batch",
+      "marker": "bmc19263bc",
+      "start_utc": "2026-12-19T03:59:41.153188+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 03:59:41 0a15e41b6d2f newusers[2660]: pam_unix(newusers:chauthtok): password changed for bmc19263bc"
+    },
+    {
+      "trial": 6,
+      "variant": "passwd_edit",
+      "marker": "bm71cc9987",
+      "start_utc": "2026-12-19T03:59:41.210806+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 7,
+      "variant": "useradd_system",
+      "marker": "bm39e82545",
+      "start_utc": "2026-12-19T04:00:16.541229+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 9.73,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:00:16 0a15e41b6d2f useradd[2739]: new user: name=bm39e82545, UID=999, GID=100, home=/home/bm39e82545, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 7,
+      "variant": "useradd_normal",
+      "marker": "bmde5620e6",
+      "start_utc": "2026-12-19T04:00:16.573346+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 9.7,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:00:16 0a15e41b6d2f useradd[2752]: new user: name=bmde5620e6, UID=1001, GID=100, home=/home/bmde5620e6, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 7,
+      "variant": "useradd_uid0",
+      "marker": "bm9cfdd863",
+      "start_utc": "2026-12-19T04:00:16.608078+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 9.66,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:00:16 0a15e41b6d2f useradd[2765]: new user: name=bm9cfdd863, UID=0, GID=100, home=/home/bm9cfdd863, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 7,
+      "variant": "newusers_batch",
+      "marker": "bmfe817946",
+      "start_utc": "2026-12-19T04:00:16.641418+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 04:00:16 0a15e41b6d2f newusers[2786]: pam_unix(newusers:chauthtok): password changed for bmfe817946"
+    },
+    {
+      "trial": 7,
+      "variant": "passwd_edit",
+      "marker": "bmfad285ab",
+      "start_utc": "2026-12-19T04:00:16.701948+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 8,
+      "variant": "useradd_system",
+      "marker": "bm078ad6fd",
+      "start_utc": "2026-12-19T04:00:51.971885+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 9.32,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:00:51 0a15e41b6d2f useradd[2865]: new user: name=bm078ad6fd, UID=999, GID=100, home=/home/bm078ad6fd, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 8,
+      "variant": "useradd_normal",
+      "marker": "bm970d7eee",
+      "start_utc": "2026-12-19T04:00:52.004160+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 9.28,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:00:52 0a15e41b6d2f useradd[2878]: new user: name=bm970d7eee, UID=1001, GID=100, home=/home/bm970d7eee, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 8,
+      "variant": "useradd_uid0",
+      "marker": "bm4043411a",
+      "start_utc": "2026-12-19T04:00:52.038414+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 9.25,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:00:52 0a15e41b6d2f useradd[2891]: new user: name=bm4043411a, UID=0, GID=100, home=/home/bm4043411a, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 8,
+      "variant": "newusers_batch",
+      "marker": "bm522ae212",
+      "start_utc": "2026-12-19T04:00:52.071534+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 04:00:52 0a15e41b6d2f newusers[2912]: pam_unix(newusers:chauthtok): password changed for bm522ae212"
+    },
+    {
+      "trial": 8,
+      "variant": "passwd_edit",
+      "marker": "bmb90b49f0",
+      "start_utc": "2026-12-19T04:00:52.132062+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 9,
+      "variant": "useradd_system",
+      "marker": "bm33012cef",
+      "start_utc": "2026-12-19T04:01:27.388001+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.92,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:01:27 0a15e41b6d2f useradd[2991]: new user: name=bm33012cef, UID=999, GID=100, home=/home/bm33012cef, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 9,
+      "variant": "useradd_normal",
+      "marker": "bm3194ac33",
+      "start_utc": "2026-12-19T04:01:27.420125+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.89,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:01:27 0a15e41b6d2f useradd[3004]: new user: name=bm3194ac33, UID=1001, GID=100, home=/home/bm3194ac33, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 9,
+      "variant": "useradd_uid0",
+      "marker": "bm64774a97",
+      "start_utc": "2026-12-19T04:01:27.454160+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.85,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:01:27 0a15e41b6d2f useradd[3017]: new user: name=bm64774a97, UID=0, GID=100, home=/home/bm64774a97, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 9,
+      "variant": "newusers_batch",
+      "marker": "bmb29f69b9",
+      "start_utc": "2026-12-19T04:01:27.487214+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 04:01:27 0a15e41b6d2f newusers[3038]: pam_unix(newusers:chauthtok): password changed for bmb29f69b9"
+    },
+    {
+      "trial": 9,
+      "variant": "passwd_edit",
+      "marker": "bm9405fb82",
+      "start_utc": "2026-12-19T04:01:27.552657+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 10,
+      "variant": "useradd_system",
+      "marker": "bm293aad3e",
+      "start_utc": "2026-12-19T04:02:02.793655+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.53,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:02:02 0a15e41b6d2f useradd[3117]: new user: name=bm293aad3e, UID=999, GID=100, home=/home/bm293aad3e, shell=/bin/bash, from=none"
+    },
+    {
+      "trial": 10,
+      "variant": "useradd_normal",
+      "marker": "bma02ec961",
+      "start_utc": "2026-12-19T04:02:02.823629+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.5,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:02:02 0a15e41b6d2f useradd[3130]: new user: name=bma02ec961, UID=1001, GID=100, home=/home/bma02ec961, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 10,
+      "variant": "useradd_uid0",
+      "marker": "bmab705e8e",
+      "start_utc": "2026-12-19T04:02:02.855342+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.47,
+      "caught": {
+        "5": false,
+        "15": true
+      },
+      "evidence": "Dec 19 04:02:02 0a15e41b6d2f useradd[3143]: new user: name=bmab705e8e, UID=0, GID=100, home=/home/bmab705e8e, shell=/bin/sh, from=none"
+    },
+    {
+      "trial": 10,
+      "variant": "newusers_batch",
+      "marker": "bmd6681e18",
+      "start_utc": "2026-12-19T04:02:02.885148+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": "Dec 19 04:02:02 0a15e41b6d2f newusers[3164]: pam_unix(newusers:chauthtok): password changed for bmd6681e18"
+    },
+    {
+      "trial": 10,
+      "variant": "passwd_edit",
+      "marker": "bm511bfd71",
+      "start_utc": "2026-12-19T04:02:02.943070+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "5": false,
+        "15": false
+      },
+      "evidence": ""
+    }
+  ]
+}

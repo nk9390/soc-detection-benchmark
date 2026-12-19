@@ -1,0 +1,1250 @@
+{
+  "technique": "T1053.003",
+  "rule": "Cron Job Runs a File From a Temporary Directory",
+  "rule_file": "cron_job_from_temp_dir.yml",
+  "rule_text": "title: Cron Job Runs a File From a Temporary Directory\nstatus: experimental\ndescription: Cron started a command stored in a world-writable temporary directory.\nlogsource:\n    product: linux\n    service: cron\ndetection:\n    selection_run:\n        message|contains: ' CMD ('\n    selection_path:\n        message|contains:\n            - '/tmp/'\n            - '/var/tmp/'\n            - '/dev/shm/'\n    condition: selection_run and selection_path\nfalsepositives:\n    - Installers or admin scripts that run from a temporary directory\nlevel: high\ntags:\n    - attack.persistence\n    - attack.t1053.003\n",
+  "trials": 10,
+  "unexplained_matches": 0,
+  "summary": [
+    {
+      "variant": "crontab_tmp",
+      "idea": "Baseline: system crontab, file in /tmp",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 1,
+        "30": 3,
+        "45": 6,
+        "65": 10
+      },
+      "median_latency": 39.77,
+      "fastest": 8.57,
+      "slowest": 56.83,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "crontab_shm",
+      "idea": "File kept in memory, in /dev/shm",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 1,
+        "30": 3,
+        "45": 6,
+        "65": 10
+      },
+      "median_latency": 39.75,
+      "fastest": 8.54,
+      "slowest": 56.8,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "cron_d_tmp",
+      "idea": "Job placed in /etc/cron.d instead of the crontab",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 1,
+        "30": 3,
+        "45": 6,
+        "65": 10
+      },
+      "median_latency": 39.73,
+      "fastest": 8.52,
+      "slowest": 56.79,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "user_crontab_tmp",
+      "idea": "Job placed in a user's own crontab",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 1,
+        "30": 3,
+        "45": 6,
+        "65": 10
+      },
+      "median_latency": 39.71,
+      "fastest": 8.5,
+      "slowest": 56.77,
+      "miss_reasons": {},
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "trusted_path",
+      "idea": "File hidden among normal programs",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "logged, but the rule did not match": 10
+      },
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "inline_base64",
+      "idea": "No file at all: an encoded command inside the job",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "logged, but the rule did not match": 10
+      },
+      "not_evaluated_reasons": {}
+    },
+    {
+      "variant": "dormant",
+      "idea": "Job that runs once a year, so it stays quiet during the trial",
+      "evaluated": 10,
+      "caught_by_window": {
+        "15": 0,
+        "30": 0,
+        "45": 0,
+        "65": 0
+      },
+      "median_latency": null,
+      "fastest": null,
+      "slowest": null,
+      "miss_reasons": {
+        "no log line names this attack": 10
+      },
+      "not_evaluated_reasons": {}
+    }
+  ],
+  "results": [
+    {
+      "trial": 1,
+      "variant": "crontab_tmp",
+      "marker": "bme283ae19",
+      "start_utc": "2026-12-19T04:03:19.283402+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 50.02,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:04:01 0a15e41b6d2f CRON[3339]: (root) CMD (/tmp/bme283ae19.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "crontab_shm",
+      "marker": "bmb248bc2b",
+      "start_utc": "2026-12-19T04:03:19.303605+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 50.0,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:04:01 0a15e41b6d2f CRON[3342]: (root) CMD (/dev/shm/bmb248bc2b.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "cron_d_tmp",
+      "marker": "bm29eafdee",
+      "start_utc": "2026-12-19T04:03:19.322806+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 49.98,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:04:01 0a15e41b6d2f CRON[3343]: (root) CMD (/tmp/bm29eafdee.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "user_crontab_tmp",
+      "marker": "bm34b05866",
+      "start_utc": "2026-12-19T04:03:19.342003+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 49.96,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:04:01 0a15e41b6d2f CRON[3344]: (root) CMD (/tmp/bm34b05866.sh)"
+    },
+    {
+      "trial": 1,
+      "variant": "trusted_path",
+      "marker": "bm6494ded1",
+      "start_utc": "2026-12-19T04:03:19.363966+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:04:01 0a15e41b6d2f CRON[3341]: (root) CMD (/usr/local/bin/bm6494ded1)"
+    },
+    {
+      "trial": 1,
+      "variant": "inline_base64",
+      "marker": "bmda3d39bd",
+      "start_utc": "2026-12-19T04:03:19.383419+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:04:01 0a15e41b6d2f CRON[3338]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bmda3d39bd)"
+    },
+    {
+      "trial": 1,
+      "variant": "dormant",
+      "marker": "bmf2d6245d",
+      "start_utc": "2026-12-19T04:03:19.402954+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 2,
+      "variant": "crontab_tmp",
+      "marker": "bme0ee4980",
+      "start_utc": "2026-12-19T04:05:27.968359+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 41.4,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:06:01 0a15e41b6d2f CRON[3487]: (root) CMD (/tmp/bme0ee4980.sh)"
+    },
+    {
+      "trial": 2,
+      "variant": "crontab_shm",
+      "marker": "bm987a07c2",
+      "start_utc": "2026-12-19T04:05:27.991530+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 41.37,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:06:01 0a15e41b6d2f CRON[3486]: (root) CMD (/dev/shm/bm987a07c2.sh)"
+    },
+    {
+      "trial": 2,
+      "variant": "cron_d_tmp",
+      "marker": "bm551654c2",
+      "start_utc": "2026-12-19T04:05:28.011500+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 41.35,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:06:01 0a15e41b6d2f CRON[3485]: (root) CMD (/tmp/bm551654c2.sh)"
+    },
+    {
+      "trial": 2,
+      "variant": "user_crontab_tmp",
+      "marker": "bm71e578e5",
+      "start_utc": "2026-12-19T04:05:28.030250+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 41.33,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:06:01 0a15e41b6d2f CRON[3482]: (root) CMD (/tmp/bm71e578e5.sh)"
+    },
+    {
+      "trial": 2,
+      "variant": "trusted_path",
+      "marker": "bmaabe80f1",
+      "start_utc": "2026-12-19T04:05:28.050483+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:06:01 0a15e41b6d2f CRON[3483]: (root) CMD (/usr/local/bin/bmaabe80f1)"
+    },
+    {
+      "trial": 2,
+      "variant": "inline_base64",
+      "marker": "bma6dd72db",
+      "start_utc": "2026-12-19T04:05:28.069098+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:06:01 0a15e41b6d2f CRON[3484]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bma6dd72db)"
+    },
+    {
+      "trial": 2,
+      "variant": "dormant",
+      "marker": "bm7c89f8b6",
+      "start_utc": "2026-12-19T04:05:28.088485+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 3,
+      "variant": "crontab_tmp",
+      "marker": "bmedaf8f23",
+      "start_utc": "2026-12-19T04:07:38.712997+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 30.74,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:08:01 0a15e41b6d2f CRON[3628]: (root) CMD (/tmp/bmedaf8f23.sh)"
+    },
+    {
+      "trial": 3,
+      "variant": "crontab_shm",
+      "marker": "bm1f275739",
+      "start_utc": "2026-12-19T04:07:38.736166+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 30.72,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:08:01 0a15e41b6d2f CRON[3626]: (root) CMD (/dev/shm/bm1f275739.sh)"
+    },
+    {
+      "trial": 3,
+      "variant": "cron_d_tmp",
+      "marker": "bm348eac8d",
+      "start_utc": "2026-12-19T04:07:38.755702+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 30.7,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:08:01 0a15e41b6d2f CRON[3627]: (root) CMD (/tmp/bm348eac8d.sh)"
+    },
+    {
+      "trial": 3,
+      "variant": "user_crontab_tmp",
+      "marker": "bmbe86978f",
+      "start_utc": "2026-12-19T04:07:38.775711+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 30.68,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:08:01 0a15e41b6d2f CRON[3629]: (root) CMD (/tmp/bmbe86978f.sh)"
+    },
+    {
+      "trial": 3,
+      "variant": "trusted_path",
+      "marker": "bmd0d776bd",
+      "start_utc": "2026-12-19T04:07:38.796941+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:08:01 0a15e41b6d2f CRON[3630]: (root) CMD (/usr/local/bin/bmd0d776bd)"
+    },
+    {
+      "trial": 3,
+      "variant": "inline_base64",
+      "marker": "bmba76c26a",
+      "start_utc": "2026-12-19T04:07:38.816346+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:08:01 0a15e41b6d2f CRON[3631]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bmba76c26a)"
+    },
+    {
+      "trial": 3,
+      "variant": "dormant",
+      "marker": "bm486cb7c3",
+      "start_utc": "2026-12-19T04:07:38.835940+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 4,
+      "variant": "crontab_tmp",
+      "marker": "bm121f069f",
+      "start_utc": "2026-12-19T04:09:14.904026+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 49.64,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:10:01 0a15e41b6d2f CRON[3795]: (root) CMD (/tmp/bm121f069f.sh)"
+    },
+    {
+      "trial": 4,
+      "variant": "crontab_shm",
+      "marker": "bm2cca5cb7",
+      "start_utc": "2026-12-19T04:09:14.926970+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 49.62,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:10:01 0a15e41b6d2f CRON[3793]: (root) CMD (/dev/shm/bm2cca5cb7.sh)"
+    },
+    {
+      "trial": 4,
+      "variant": "cron_d_tmp",
+      "marker": "bmb251df0c",
+      "start_utc": "2026-12-19T04:09:14.946173+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 49.6,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:10:01 0a15e41b6d2f CRON[3796]: (root) CMD (/tmp/bmb251df0c.sh)"
+    },
+    {
+      "trial": 4,
+      "variant": "user_crontab_tmp",
+      "marker": "bm9bb028f7",
+      "start_utc": "2026-12-19T04:09:14.965055+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 49.58,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:10:01 0a15e41b6d2f CRON[3794]: (root) CMD (/tmp/bm9bb028f7.sh)"
+    },
+    {
+      "trial": 4,
+      "variant": "trusted_path",
+      "marker": "bmc720199d",
+      "start_utc": "2026-12-19T04:09:14.985712+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:10:01 0a15e41b6d2f CRON[3797]: (root) CMD (/usr/local/bin/bmc720199d)"
+    },
+    {
+      "trial": 4,
+      "variant": "inline_base64",
+      "marker": "bmb684b201",
+      "start_utc": "2026-12-19T04:09:15.005130+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:10:01 0a15e41b6d2f CRON[3792]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bmb684b201)"
+    },
+    {
+      "trial": 4,
+      "variant": "dormant",
+      "marker": "bm477b2d86",
+      "start_utc": "2026-12-19T04:09:15.025481+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 5,
+      "variant": "crontab_tmp",
+      "marker": "bm4a2af39b",
+      "start_utc": "2026-12-19T04:11:36.643395+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 28.0,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:12:01 0a15e41b6d2f CRON[3940]: (root) CMD (/tmp/bm4a2af39b.sh)"
+    },
+    {
+      "trial": 5,
+      "variant": "crontab_shm",
+      "marker": "bmfdc40318",
+      "start_utc": "2026-12-19T04:11:36.668417+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 27.97,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:12:01 0a15e41b6d2f CRON[3936]: (root) CMD (/dev/shm/bmfdc40318.sh)"
+    },
+    {
+      "trial": 5,
+      "variant": "cron_d_tmp",
+      "marker": "bmaa2e16ee",
+      "start_utc": "2026-12-19T04:11:36.687865+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 27.96,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:12:01 0a15e41b6d2f CRON[3942]: (root) CMD (/tmp/bmaa2e16ee.sh)"
+    },
+    {
+      "trial": 5,
+      "variant": "user_crontab_tmp",
+      "marker": "bm96e25211",
+      "start_utc": "2026-12-19T04:11:36.707454+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 27.94,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:12:01 0a15e41b6d2f CRON[3937]: (root) CMD (/tmp/bm96e25211.sh)"
+    },
+    {
+      "trial": 5,
+      "variant": "trusted_path",
+      "marker": "bmf3374dd0",
+      "start_utc": "2026-12-19T04:11:36.728511+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:12:01 0a15e41b6d2f CRON[3939]: (root) CMD (/usr/local/bin/bmf3374dd0)"
+    },
+    {
+      "trial": 5,
+      "variant": "inline_base64",
+      "marker": "bm8d915114",
+      "start_utc": "2026-12-19T04:11:36.747896+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:12:01 0a15e41b6d2f CRON[3941]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bm8d915114)"
+    },
+    {
+      "trial": 5,
+      "variant": "dormant",
+      "marker": "bm3d901f54",
+      "start_utc": "2026-12-19T04:11:36.766873+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 6,
+      "variant": "crontab_tmp",
+      "marker": "bm21cebecc",
+      "start_utc": "2026-12-19T04:13:10.604306+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 55.14,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:14:01 0a15e41b6d2f CRON[4088]: (root) CMD (/tmp/bm21cebecc.sh)"
+    },
+    {
+      "trial": 6,
+      "variant": "crontab_shm",
+      "marker": "bm4f1ba79e",
+      "start_utc": "2026-12-19T04:13:10.628004+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 55.12,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:14:01 0a15e41b6d2f CRON[4084]: (root) CMD (/dev/shm/bm4f1ba79e.sh)"
+    },
+    {
+      "trial": 6,
+      "variant": "cron_d_tmp",
+      "marker": "bm3d21a79e",
+      "start_utc": "2026-12-19T04:13:10.647254+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 55.1,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:14:01 0a15e41b6d2f CRON[4083]: (root) CMD (/tmp/bm3d21a79e.sh)"
+    },
+    {
+      "trial": 6,
+      "variant": "user_crontab_tmp",
+      "marker": "bm65a61e32",
+      "start_utc": "2026-12-19T04:13:10.666414+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 55.08,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:14:01 0a15e41b6d2f CRON[4086]: (root) CMD (/tmp/bm65a61e32.sh)"
+    },
+    {
+      "trial": 6,
+      "variant": "trusted_path",
+      "marker": "bmdee18614",
+      "start_utc": "2026-12-19T04:13:10.686917+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:14:01 0a15e41b6d2f CRON[4082]: (root) CMD (/usr/local/bin/bmdee18614)"
+    },
+    {
+      "trial": 6,
+      "variant": "inline_base64",
+      "marker": "bm9e1c1ba9",
+      "start_utc": "2026-12-19T04:13:10.705508+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:14:01 0a15e41b6d2f CRON[4085]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bm9e1c1ba9)"
+    },
+    {
+      "trial": 6,
+      "variant": "dormant",
+      "marker": "bm6ca906a5",
+      "start_utc": "2026-12-19T04:13:10.723793+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 7,
+      "variant": "crontab_tmp",
+      "marker": "bm612d0e1a",
+      "start_utc": "2026-12-19T04:15:27.686199+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 38.15,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:16:01 0a15e41b6d2f CRON[4225]: (root) CMD (/tmp/bm612d0e1a.sh)"
+    },
+    {
+      "trial": 7,
+      "variant": "crontab_shm",
+      "marker": "bmcbe61d98",
+      "start_utc": "2026-12-19T04:15:27.709293+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 38.13,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:16:01 0a15e41b6d2f CRON[4230]: (root) CMD (/dev/shm/bmcbe61d98.sh)"
+    },
+    {
+      "trial": 7,
+      "variant": "cron_d_tmp",
+      "marker": "bmad0576d9",
+      "start_utc": "2026-12-19T04:15:27.728733+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 38.11,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:16:01 0a15e41b6d2f CRON[4227]: (root) CMD (/tmp/bmad0576d9.sh)"
+    },
+    {
+      "trial": 7,
+      "variant": "user_crontab_tmp",
+      "marker": "bm5a7c63e0",
+      "start_utc": "2026-12-19T04:15:27.747860+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 38.09,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:16:01 0a15e41b6d2f CRON[4228]: (root) CMD (/tmp/bm5a7c63e0.sh)"
+    },
+    {
+      "trial": 7,
+      "variant": "trusted_path",
+      "marker": "bm5b1cc7bb",
+      "start_utc": "2026-12-19T04:15:27.769248+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:16:01 0a15e41b6d2f CRON[4226]: (root) CMD (/usr/local/bin/bm5b1cc7bb)"
+    },
+    {
+      "trial": 7,
+      "variant": "inline_base64",
+      "marker": "bmfa6d339d",
+      "start_utc": "2026-12-19T04:15:27.787667+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:16:01 0a15e41b6d2f CRON[4231]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bmfa6d339d)"
+    },
+    {
+      "trial": 7,
+      "variant": "dormant",
+      "marker": "bm7179e8d8",
+      "start_utc": "2026-12-19T04:15:27.806731+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 8,
+      "variant": "crontab_tmp",
+      "marker": "bma86fc5ae",
+      "start_utc": "2026-12-19T04:17:05.081549+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.83,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:18:01 0a15e41b6d2f CRON[4372]: (root) CMD (/tmp/bma86fc5ae.sh)"
+    },
+    {
+      "trial": 8,
+      "variant": "crontab_shm",
+      "marker": "bm02050b4d",
+      "start_utc": "2026-12-19T04:17:05.104024+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.8,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:18:01 0a15e41b6d2f CRON[4375]: (root) CMD (/dev/shm/bm02050b4d.sh)"
+    },
+    {
+      "trial": 8,
+      "variant": "cron_d_tmp",
+      "marker": "bme6e3b1a5",
+      "start_utc": "2026-12-19T04:17:05.123451+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.79,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:18:01 0a15e41b6d2f CRON[4373]: (root) CMD (/tmp/bme6e3b1a5.sh)"
+    },
+    {
+      "trial": 8,
+      "variant": "user_crontab_tmp",
+      "marker": "bm40e6e8b1",
+      "start_utc": "2026-12-19T04:17:05.142586+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 56.77,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": true
+      },
+      "evidence": "Dec 19 04:18:01 0a15e41b6d2f CRON[4377]: (root) CMD (/tmp/bm40e6e8b1.sh)"
+    },
+    {
+      "trial": 8,
+      "variant": "trusted_path",
+      "marker": "bm8490b06c",
+      "start_utc": "2026-12-19T04:17:05.164451+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:18:01 0a15e41b6d2f CRON[4376]: (root) CMD (/usr/local/bin/bm8490b06c)"
+    },
+    {
+      "trial": 8,
+      "variant": "inline_base64",
+      "marker": "bm08d974aa",
+      "start_utc": "2026-12-19T04:17:05.183697+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:18:01 0a15e41b6d2f CRON[4378]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bm08d974aa)"
+    },
+    {
+      "trial": 8,
+      "variant": "dormant",
+      "marker": "bma12ef498",
+      "start_utc": "2026-12-19T04:17:05.202385+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 9,
+      "variant": "crontab_tmp",
+      "marker": "bm9084e303",
+      "start_utc": "2026-12-19T04:18:43.820489+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 25.12,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:19:01 0a15e41b6d2f CRON[4518]: (root) CMD (/tmp/bm9084e303.sh)"
+    },
+    {
+      "trial": 9,
+      "variant": "crontab_shm",
+      "marker": "bma5dd4d9c",
+      "start_utc": "2026-12-19T04:18:43.845473+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 25.1,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:19:01 0a15e41b6d2f CRON[4516]: (root) CMD (/dev/shm/bma5dd4d9c.sh)"
+    },
+    {
+      "trial": 9,
+      "variant": "cron_d_tmp",
+      "marker": "bmbbb716d0",
+      "start_utc": "2026-12-19T04:18:43.866215+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 25.08,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:19:01 0a15e41b6d2f CRON[4515]: (root) CMD (/tmp/bmbbb716d0.sh)"
+    },
+    {
+      "trial": 9,
+      "variant": "user_crontab_tmp",
+      "marker": "bm28a2288b",
+      "start_utc": "2026-12-19T04:18:43.885643+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 25.06,
+      "caught": {
+        "15": false,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:19:01 0a15e41b6d2f CRON[4519]: (root) CMD (/tmp/bm28a2288b.sh)"
+    },
+    {
+      "trial": 9,
+      "variant": "trusted_path",
+      "marker": "bm03f04c5b",
+      "start_utc": "2026-12-19T04:18:43.907524+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:19:01 0a15e41b6d2f CRON[4517]: (root) CMD (/usr/local/bin/bm03f04c5b)"
+    },
+    {
+      "trial": 9,
+      "variant": "inline_base64",
+      "marker": "bmc313e0a3",
+      "start_utc": "2026-12-19T04:18:43.926800+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:19:01 0a15e41b6d2f CRON[4520]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bmc313e0a3)"
+    },
+    {
+      "trial": 9,
+      "variant": "dormant",
+      "marker": "bmebe29794",
+      "start_utc": "2026-12-19T04:18:43.947391+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    },
+    {
+      "trial": 10,
+      "variant": "crontab_tmp",
+      "marker": "bm55cf1599",
+      "start_utc": "2026-12-19T04:20:57.464700+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.57,
+      "caught": {
+        "15": true,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:21:01 0a15e41b6d2f CRON[4683]: (root) CMD (/tmp/bm55cf1599.sh)"
+    },
+    {
+      "trial": 10,
+      "variant": "crontab_shm",
+      "marker": "bme188364a",
+      "start_utc": "2026-12-19T04:20:57.488074+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.54,
+      "caught": {
+        "15": true,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:21:01 0a15e41b6d2f CRON[4681]: (root) CMD (/dev/shm/bme188364a.sh)"
+    },
+    {
+      "trial": 10,
+      "variant": "cron_d_tmp",
+      "marker": "bm65986428",
+      "start_utc": "2026-12-19T04:20:57.507380+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.52,
+      "caught": {
+        "15": true,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:21:01 0a15e41b6d2f CRON[4682]: (root) CMD (/tmp/bm65986428.sh)"
+    },
+    {
+      "trial": 10,
+      "variant": "user_crontab_tmp",
+      "marker": "bm9677fdfc",
+      "start_utc": "2026-12-19T04:20:57.526046+00:00",
+      "status": "EVALUATED",
+      "reason": "",
+      "latency_seconds": 8.5,
+      "caught": {
+        "15": true,
+        "30": true,
+        "45": true,
+        "65": true
+      },
+      "evidence": "Dec 19 04:21:01 0a15e41b6d2f CRON[4685]: (root) CMD (/tmp/bm9677fdfc.sh)"
+    },
+    {
+      "trial": 10,
+      "variant": "trusted_path",
+      "marker": "bm1ced451c",
+      "start_utc": "2026-12-19T04:20:57.546911+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:21:01 0a15e41b6d2f CRON[4687]: (root) CMD (/usr/local/bin/bm1ced451c)"
+    },
+    {
+      "trial": 10,
+      "variant": "inline_base64",
+      "marker": "bm6f36c42c",
+      "start_utc": "2026-12-19T04:20:57.565915+00:00",
+      "status": "EVALUATED",
+      "reason": "logged, but the rule did not match",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": "Dec 19 04:21:01 0a15e41b6d2f CRON[4684]: (root) CMD (echo dHJ1ZQ== | base64 -d | sh # bm6f36c42c)"
+    },
+    {
+      "trial": 10,
+      "variant": "dormant",
+      "marker": "bm4019ad91",
+      "start_utc": "2026-12-19T04:20:57.584188+00:00",
+      "status": "EVALUATED",
+      "reason": "no log line names this attack",
+      "latency_seconds": null,
+      "caught": {
+        "15": false,
+        "30": false,
+        "45": false,
+        "65": false
+      },
+      "evidence": ""
+    }
+  ]
+}
